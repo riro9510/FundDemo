@@ -1,3 +1,7 @@
+###----------- Update at Dic-02-2026 -----------##
+After one of the toughest days the software industry has faced, when many companies, including mine, were targeted, I opened this branch to improve and practice my security skills. A careful review of the project already shows several points to address over the coming days, and I will update this same document as that work moves forward.
+###---------------------------------------------###
+
 🚀 Full Stack Demo – Node.js + React + JWT + AES-256
 
  I challenged myself to build a full-stack demo project in just 12 hours… that became 18… then 20… and almost 24 before I finally stopped 😅. It's not perfect, but it showcases modern web development skills and clean architecture. 
