@@ -22,6 +22,15 @@ const Users = sequelize.define(
       type: DataTypes.ENUM('dev', 'lead', 'auditor', 'ai-agent'),
       allowNull: false,
     },
+    totpSecret: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    totpEnabled: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
   },
   {
     timestamps: true,

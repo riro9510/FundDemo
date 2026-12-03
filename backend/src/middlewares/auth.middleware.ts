@@ -12,6 +12,27 @@ declare module 'express-serve-static-core' {
   }
 }
 
+export const requirePendingMfa = () => {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if (!token) {
+      res.status(401).json({ message: 'Token required' });
+      return;
+    }
+
+    jwt.verify(token, process.env.JWT_SECRET!, (err, decoded) => {
+      if (err || !decoded || typeof decoded === 'string' || decoded.mfa !== 'pending') {
+        res.status(401).json({ message: 'Pending MFA token required' });
+        return;
+      }
+      req.user = decoded;
+      next();
+    });
+  };
+};
+
 export const isAuthenticated = () => {
   return (req: Request, res: Response, next: NextFunction): void => {
     const authHeader = req.headers['authorization'];
@@ -23,8 +44,12 @@ export const isAuthenticated = () => {
     }
 
     jwt.verify(token, process.env.JWT_SECRET!, (err, decoded) => {
-      if (err) {
+      if (err || !decoded || typeof decoded === 'string') {
         res.status(401).json({ message: 'Invalid or expired token' });
+        return;
+      }
+      if (decoded.mfa === 'pending') {
+        res.status(401).json({ message: 'MFA verification required' });
         return;
       }
       req.user = decoded;
