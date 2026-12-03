@@ -33,6 +33,18 @@ export const requirePendingMfa = () => {
   };
 };
 
+export const requireRole = (...roles: string[]) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    isAuthenticated()(req, res, () => {
+      if (!roles.includes(req.user?.role)) {
+        res.status(403).json({ message: 'Insufficient role' });
+        return;
+      }
+      next();
+    });
+  };
+};
+
 export const isAuthenticated = () => {
   return (req: Request, res: Response, next: NextFunction): void => {
     const authHeader = req.headers['authorization'];

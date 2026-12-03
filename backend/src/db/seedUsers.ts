@@ -8,11 +8,19 @@ const BCRYPT_COST = 12;
 const LEAD_EMAIL = 'lead@funddemo.local';
 
 const samples = [
-  { email: 'dev@funddemo.local', password: 'dev-demo-12', role: 'dev' },
-  { email: LEAD_EMAIL, password: 'lead-demo-12', role: 'lead' },
-  { email: 'auditor@funddemo.local', password: 'auditor-demo-12', role: 'auditor' },
-  { email: 'ai-agent@funddemo.local', password: 'agent-demo-12', role: 'ai-agent' },
+  { email: 'dev@funddemo.local', role: 'dev', passwordEnv: 'SEED_DEV_PASSWORD' },
+  { email: LEAD_EMAIL, role: 'lead', passwordEnv: 'SEED_LEAD_PASSWORD' },
+  { email: 'auditor@funddemo.local', role: 'auditor', passwordEnv: 'SEED_AUDITOR_PASSWORD' },
+  { email: 'ai-agent@funddemo.local', role: 'ai-agent', passwordEnv: 'SEED_AGENT_PASSWORD' },
 ];
+
+function seedPassword(name: string) {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing ${name}. Set the demo seed passwords before creating users.`);
+  }
+  return value;
+}
 
 async function logLeadSecret(secret: string) {
   if (process.env.NODE_ENV === 'production') return;
@@ -35,7 +43,7 @@ export async function seedUsers() {
       await Promise.all(
         samples.map(async (user) => ({
           email: user.email,
-          password: await bcrypt.hash(user.password, BCRYPT_COST),
+          password: await bcrypt.hash(seedPassword(user.passwordEnv), BCRYPT_COST),
           role: user.role,
           totpSecret: user.role === 'lead' ? encrypt(leadSecret) : null,
           totpEnabled: user.role === 'lead',

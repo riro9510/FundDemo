@@ -2,6 +2,10 @@
 After one of the toughest days the software industry has faced, when many companies, including mine, were targeted, I opened this branch to improve and practice my security skills. A careful review of the project already shows several points to address over the coming days, and I will update this same document as that work moves forward.
 ###---------------------------------------------###
 
+### Demo accounts
+
+The seeded users (`dev@funddemo.local`, `lead@funddemo.local`, `auditor@funddemo.local`, and `ai-agent@funddemo.local`) exist only for this demo. Their passwords come from `SEED_DEV_PASSWORD`, `SEED_LEAD_PASSWORD`, `SEED_AUDITOR_PASSWORD`, and `SEED_AGENT_PASSWORD` in `backend/.env`. Example values are in `backend/.env.example`. Do not reuse these accounts outside the demo.
+
 🚀 Full Stack Demo – Node.js + React + JWT + AES-256
 
  I challenged myself to build a full-stack demo project in just 12 hours… that became 18… then 20… and almost 24 before I finally stopped 😅. It's not perfect, but it showcases modern web development skills and clean architecture. 
