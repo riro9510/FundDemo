@@ -1,6 +1,6 @@
 import Donations from '../models/donations.model.js';
 import { IDonation } from '../models/donations.interface.js';
-import { encryptAES } from '../utils/crypto.js';
+import { encrypt } from '../utils/crypto.js';
 
 type IDonationCreate = Omit<IDonation, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -8,8 +8,10 @@ const create = async (data: IDonationCreate) => {
   try{
     const register = await Donations.create({
     ...data,
-    donorEmail: encryptAES(data.donorEmail),
-    donorName: encryptAES(data.donorName),
+    donorEmail: encrypt(data.donorEmail),
+    donorName: encrypt(data.donorName),
+    amount: encrypt(Number(data.amount).toFixed(2)),
+    paymentMethod: encrypt(data.paymentMethod),
   });
   return register;
   }

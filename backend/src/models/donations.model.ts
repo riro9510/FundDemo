@@ -10,15 +10,15 @@ const Donations = sequelize.define(
       primaryKey: true,
     },
     donorName: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT,
       allowNull: false,
     },
     donorEmail: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT,
       allowNull: false,
     },
     amount: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.TEXT,
       allowNull: false,
     },
     currency: {
@@ -31,7 +31,7 @@ const Donations = sequelize.define(
       allowNull: true,
     },
     paymentMethod: {
-      type: DataTypes.ENUM('credit_card', 'paypal', 'bank_transfer', 'other'),
+      type: DataTypes.TEXT,
       allowNull: false,
     },
     status: {

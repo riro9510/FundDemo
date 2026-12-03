@@ -36,7 +36,6 @@ if [ ! -f .env ]; then
   touch .env
   echo "PORT=3000" > .env
   echo "NODE_ENV=development" >> .env
-  echo "DB_TYPE=mongo" >> .env
   echo "MONGO_URL=mongodb://localhost:27017/theDatabase" >> .env
   echo "POSTGRES_URL=postgres://usuario:contraseña@localhost:5432/theDataBase" >> .env
   echo "JWT_SECRET=$newValue" >> .env

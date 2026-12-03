@@ -20,7 +20,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [ws, setWs] = useState<WebSocket | null>(null);
 
   useEffect(() => {
-    const socket = new WebSocket('wss://funddemo.onrender.com');
+    const socket = new WebSocket(import.meta.env.VITE_WS_URL ?? 'ws://localhost:3000');
 
     socket.onopen = () => {
       console.log('WebSocket connected');

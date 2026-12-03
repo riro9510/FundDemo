@@ -24,7 +24,7 @@ const DonationsList = ({}) => {
             if (!response.data) return;
             const donationsNormalized = response.data.map((d: { amount: any; }) => ({
             ...d,
-            amount: Number(d.amount)
+            amount: isEncoded ? d.amount : Number(d.amount)
             }));
             setDonations(donationsNormalized);
         }
@@ -79,8 +79,8 @@ return (
         )}
                         <div className="amountInfo">
                             {isEncoded
-                                ? btoa(donation.amount.toString())
-                                : `$${donation.amount.toFixed(2)}`} –{' '}
+                                ? String(donation.amount)
+                                : `$${Number(donation.amount).toFixed(2)}`} –{' '}
                             {donation.paymentMethod.replace('_', ' ')}
                         </div>
                         {donation.description && (

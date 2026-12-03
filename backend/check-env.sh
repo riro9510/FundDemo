@@ -6,7 +6,7 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
-required_vars=("PORT" "DATABASE_URL" "JWT_SECRET")
+required_vars=("PORT" "POSTGRES_URL" "JWT_SECRET")
 for var in "${required_vars[@]}"; do
   if ! grep -q "$var=" .env; then
     echo "❌ Missing $var in .env"

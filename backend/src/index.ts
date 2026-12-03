@@ -1,6 +1,7 @@
 import express from 'express';
 import 'dotenv/config';
 import { connectSequelize } from './db/sequelize.js';
+import { seedDonations } from './db/seed.js';
 import router from './routes/index.routes.js';
 import cors from 'cors';
 import { WebSocketServer } from 'ws';
@@ -47,7 +48,7 @@ const swaggerOptions = {
 //console.log('Configurando Swagger...');
 const swaggerSpec = swaggerJSDoc(swaggerOptions);
 const app = express();
-const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 10000;
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 app.use(express.json());
 app.use((req, res, next) => {
@@ -70,8 +71,7 @@ app.use(cors({
   credentials: true,
 }));
 
-//console.log('Conectando a Sequelize...');
-connectSequelize();
+// Database connection and seed run before the server accepts traffic.
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api', router);
@@ -141,8 +141,14 @@ wss.on('connection', (ws) => {
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Servidor HTTP/WebSocket escuchando en puerto ${PORT}`);
-});
+const start = async () => {
+  await connectSequelize();
+  await seedDonations();
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor HTTP/WebSocket escuchando en puerto ${PORT}`);
+  });
+};
+
+start();
 
 export default app;

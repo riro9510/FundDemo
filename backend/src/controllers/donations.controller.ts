@@ -1,4 +1,4 @@
-import { decryptAES } from '../utils/crypto.js';
+import { decrypt } from '../utils/crypto.js';
 import donationsService from '../services/donations.service.js';
 import { Request, Response, NextFunction } from 'express';
 
@@ -25,8 +25,10 @@ const getAllDecode = async (req: Request, res: Response, next: NextFunction) => 
     const result: any[] = await donationsService.getAll();
     const decodedResult = result.map((d) => ({
       ...d.toJSON(),
-      donorEmail: decryptAES(d.donorEmail),
-      donorName: decryptAES(d.donorName),
+      donorEmail: decrypt(d.donorEmail),
+      donorName: decrypt(d.donorName),
+      amount: Number(decrypt(d.amount)),
+      paymentMethod: decrypt(d.paymentMethod),
     }));
 
     res.json(decodedResult);

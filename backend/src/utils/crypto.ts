@@ -1,21 +1,23 @@
 import crypto from 'crypto';
+const SECRET = process.env.AES_SECRET!;
 
-const ALGORITHM = 'aes-256-cbc';
-const KEY = crypto.scryptSync(process.env.AES_SECRET!, 'salt', 32);
-const IV = crypto.randomBytes(16); // vector de inicialización
+export function encrypt(text: string) {
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const key = crypto.scryptSync(SECRET, salt, 32);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const enc = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return [salt, iv, tag, enc].map(b => b.toString('hex')).join(':');
+}
 
-export const encryptAES = (text: string): string => {
-  const cipher = crypto.createCipheriv(ALGORITHM, KEY, IV);
-  let encrypted = cipher.update(text, 'utf8', 'hex');
-  encrypted += cipher.final('hex');
-  return IV.toString('hex') + ':' + encrypted;
-};
-
-export const decryptAES = (hash: string): string => {
-  const [ivHex, encrypted] = hash.split(':');
-  const iv = Buffer.from(ivHex, 'hex');
-  const decipher = crypto.createDecipheriv(ALGORITHM, KEY, iv);
-  let decrypted = decipher.update(encrypted, 'hex', 'utf8');
-  decrypted += decipher.final('utf8');
-  return decrypted;
-};
+export function decrypt(payload: string) {
+  const [salt, iv, tag, enc] = payload.split(':').map(h => Buffer.from(h, 'hex'));
+  if (!salt || !iv || !tag || !enc) {
+    throw new Error('Invalid encrypted payload');
+  }
+  const key = crypto.scryptSync(SECRET, salt, 32);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
+}

@@ -4,21 +4,18 @@ import pg from 'pg';
 const { Pool } = pg;
 
 export const connectDB = async () => {
-  const dbType = process.env.DB_TYPE;
-
   try {
-    if (dbType === 'mongo') {
-      const uri = process.env.MONGO_URI!;
-      await mongoose.connect(uri);
+    if (process.env.MONGO_URI && !process.env.POSTGRES_URL) {
+      await mongoose.connect(process.env.MONGO_URI);
       console.log('✅ Connected to MongoDB');
-    } else if (dbType === 'postgres') {
+    } else if (process.env.POSTGRES_URL) {
       const pool = new Pool({
-        connectionString: process.env.POSTGRES_URI,
+        connectionString: process.env.POSTGRES_URL,
       });
       await pool.connect();
       console.log('✅ Connected to PostgreSQL');
     } else {
-      console.warn('⚠️ No DB_TYPE specified, skipping DB connection');
+      console.warn('⚠️ No POSTGRES_URL specified, skipping DB connection');
     }
   } catch (err) {
     console.error('❌ DB Connection error:', err);
