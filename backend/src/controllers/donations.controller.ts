@@ -1,5 +1,6 @@
 import { decrypt } from '../utils/crypto.js';
 import donationsService from '../services/donations.service.js';
+import { record } from '../services/audit.service.js';
 import { Request, Response, NextFunction } from 'express';
 
 const create = async (req: Request, res: Response, next: NextFunction) => {
@@ -30,6 +31,16 @@ const getAllDecode = async (req: Request, res: Response, next: NextFunction) => 
       amount: Number(decrypt(d.amount)),
       paymentMethod: decrypt(d.paymentMethod),
     }));
+
+    await record({
+      actorId: req.user?.id == null ? null : Number(req.user.id),
+      actorRole: req.user?.role == null ? null : String(req.user.role),
+      actorType: req.user?.role === 'ai-agent' ? 'ai-agent' : 'human',
+      action: 'donations.decode',
+      targetType: 'donations',
+      targetId: null,
+      payload: { count: decodedResult.length },
+    });
 
     res.json(decodedResult);
   } catch (error) {

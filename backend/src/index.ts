@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { connectSequelize } from './db/sequelize.js';
 import { seedDonations } from './db/seed.js';
 import { seedUsers } from './db/seedUsers.js';
+import { startExpireRequestsJob } from './jobs/expireRequests.js';
 import router from './routes/index.routes.js';
 import cors from 'cors';
 import { WebSocketServer } from 'ws';
@@ -146,6 +147,7 @@ const start = async () => {
   await connectSequelize();
   await seedDonations();
   await seedUsers();
+  startExpireRequestsJob();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Servidor HTTP/WebSocket escuchando en puerto ${PORT}`);
   });

@@ -1,6 +1,7 @@
 import { Op } from 'sequelize';
 import AccessRequests from '../models/accessRequests.model.js';
 import Users from '../models/users.model.js';
+import { record } from './audit.service.js';
 import { decrypt } from '../utils/crypto.js';
 import { verifyToken } from '../utils/totp.js';
 
@@ -12,19 +13,40 @@ function serviceError(message: string, status: number) {
   return error;
 }
 
-async function expireStale() {
-  await AccessRequests.update(
-    { status: 'expired' },
-    {
-      where: {
-        status: 'pending',
-        expiresAt: { [Op.lte]: new Date() },
+export async function expireDueRequests() {
+  const due = await AccessRequests.findAll({
+    where: {
+      status: 'pending',
+      expiresAt: { [Op.lte]: new Date() },
+    },
+  });
+
+  for (const request of due) {
+    const [updated] = await AccessRequests.update(
+      { status: 'expired' },
+      { where: { id: request.get('id'), status: 'pending' } }
+    );
+    if (!updated) continue;
+
+    await record({
+      actorId: null,
+      actorRole: 'system',
+      actorType: 'human',
+      action: 'access_request.expire',
+      targetType: 'access_request',
+      targetId: String(request.get('id')),
+      payload: {
+        requesterId: request.get('requesterId'),
+        resource: request.get('resource'),
       },
-    }
-  );
+    });
+  }
 }
 
 async function assertFreshTotp(userId: string, token: string) {
+  if (!/^\d{6}$/.test(token)) {
+    throw serviceError('Invalid TOTP code', 401);
+  }
   const user = await Users.findByPk(userId);
   if (!user || !user.get('totpEnabled') || !user.get('totpSecret')) {
     throw serviceError('TOTP is not enabled', 401);
@@ -44,7 +66,7 @@ async function decide(
     throw serviceError('An AI agent cannot approve requests', 403);
   }
 
-  await expireStale();
+  await expireDueRequests();
   const request = await AccessRequests.findByPk(id);
   if (!request) {
     throw serviceError('Access request not found', 404);
@@ -65,6 +87,15 @@ async function decide(
     approverId: approver.id,
     approvedAt: status === 'approved' ? new Date() : null,
   });
+  await record({
+    actorId: Number(approver.id),
+    actorRole: approver.role,
+    actorType: approver.role === 'ai-agent' ? 'ai-agent' : 'human',
+    action: status === 'approved' ? 'access_request.approve' : 'access_request.deny',
+    targetType: 'access_request',
+    targetId: String(request.get('id')),
+    payload: { requesterId: request.get('requesterId') },
+  });
   return request;
 }
 
@@ -83,7 +114,7 @@ const create = async (data: {
   }
 
   const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
-  return AccessRequests.create({
+  const created = await AccessRequests.create({
     requesterId: data.requesterId,
     resource,
     reason,
@@ -92,10 +123,20 @@ const create = async (data: {
     expiresAt,
     actorType: data.role === 'ai-agent' ? 'ai-agent' : 'human',
   });
+  await record({
+    actorId: data.requesterId,
+    actorRole: data.role,
+    actorType: data.role === 'ai-agent' ? 'ai-agent' : 'human',
+    action: 'access_request.create',
+    targetType: 'access_request',
+    targetId: String(created.get('id')),
+    payload: { resource, ttlMinutes },
+  });
+  return created;
 };
 
 const list = async () => {
-  await expireStale();
+  await expireDueRequests();
   return AccessRequests.findAll({ order: [['createdAt', 'DESC']] });
 };
 

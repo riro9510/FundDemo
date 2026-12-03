@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import Users from '../models/users.model.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { buildOtpAuthUrl, generateSecret, verifyToken } from '../utils/totp.js';
+import { record } from './audit.service.js';
 
 type AuthError = Error & { status?: number };
 
@@ -45,18 +46,53 @@ function secretOf(user: { get: (key: string) => unknown }) {
   return decrypt(String(stored));
 }
 
+function actorFrom(user: { get: (key: string) => unknown }) {
+  const role = String(user.get('role'));
+  return {
+    actorId: Number(user.get('id')),
+    actorRole: role,
+    actorType: role === 'ai-agent' ? ('ai-agent' as const) : ('human' as const),
+  };
+}
+
 export const login = async (data: { email: string; password: string }) => {
   const user = await Users.findOne({ where: { email: data.email } });
   if (!user) {
+    await record({
+      actorId: null,
+      actorRole: null,
+      actorType: 'human',
+      action: 'login.failure',
+      targetType: 'user',
+      targetId: null,
+      payload: { email: data.email },
+    });
     throw authError('Invalid email or password', 401);
   }
 
+  const actor = actorFrom(user);
   const matches = await bcrypt.compare(data.password, String(user.get('password')));
   if (!matches) {
+    await record({
+      ...actor,
+      action: 'login.failure',
+      targetType: 'user',
+      targetId: String(user.get('id')),
+      payload: { email: data.email },
+    });
     throw authError('Invalid email or password', 401);
   }
 
-  if (user.get('totpEnabled')) {
+  const mfa = user.get('totpEnabled') ? 'pending' : 'complete';
+  await record({
+    ...actor,
+    action: 'login.success',
+    targetType: 'user',
+    targetId: String(user.get('id')),
+    payload: { mfa },
+  });
+
+  if (mfa === 'pending') {
     return { token: signPendingToken(user), mfa: 'pending' as const };
   }
 
@@ -73,7 +109,7 @@ export const setupTotp = async (userId: string) => {
 
 export const verifyTotp = async (userId: string, token: string) => {
   const user = await findUser(userId);
-  if (!verifyToken(token, secretOf(user))) {
+  if (!/^\d{6}$/.test(token) || !verifyToken(token, secretOf(user))) {
     throw authError('Invalid TOTP code', 401);
   }
   await user.update({ totpEnabled: true });
@@ -82,12 +118,27 @@ export const verifyTotp = async (userId: string, token: string) => {
 
 export const completeTotpLogin = async (userId: string, token: string) => {
   const user = await findUser(userId);
+  const actor = actorFrom(user);
   if (!user.get('totpEnabled')) {
     throw authError('TOTP is not enabled', 401);
   }
-  if (!verifyToken(token, secretOf(user))) {
+  if (!/^\d{6}$/.test(token) || !verifyToken(token, secretOf(user))) {
+    await record({
+      ...actor,
+      action: 'totp.login.failure',
+      targetType: 'user',
+      targetId: String(user.get('id')),
+      payload: { email: user.get('email') },
+    });
     throw authError('Invalid TOTP code', 401);
   }
+  await record({
+    ...actor,
+    action: 'totp.login.success',
+    targetType: 'user',
+    targetId: String(user.get('id')),
+    payload: { email: user.get('email') },
+  });
   return { token: signFullToken(user) };
 };
 

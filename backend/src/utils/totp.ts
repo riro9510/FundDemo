@@ -17,6 +17,7 @@ export function buildOtpAuthUrl(email: string, secret: string) {
 }
 
 export function verifyToken(token: string, secret: string) {
+  if (!/^\d{6}$/.test(token)) return false;
   const result = verifySync({
     secret,
     token,
