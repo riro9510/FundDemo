@@ -6,7 +6,7 @@ const GENESIS = '0'.repeat(64);
 export type AuditEvent = {
   actorId: number | null;
   actorRole: string | null;
-  actorType: 'human' | 'ai-agent';
+  actorType: 'human' | 'ai-agent' | 'system';
   action: string;
   targetType: string;
   targetId: string | null;

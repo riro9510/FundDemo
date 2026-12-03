@@ -22,7 +22,7 @@ const AuditLogs = sequelize.define(
       allowNull: true,
     },
     actorType: {
-      type: DataTypes.ENUM('human', 'ai-agent'),
+      type: DataTypes.ENUM('human', 'ai-agent', 'system'),
       allowNull: false,
     },
     action: {

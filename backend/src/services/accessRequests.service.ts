@@ -31,7 +31,7 @@ export async function expireDueRequests() {
     await record({
       actorId: null,
       actorRole: 'system',
-      actorType: 'human',
+      actorType: 'system',
       action: 'access_request.expire',
       targetType: 'access_request',
       targetId: String(request.get('id')),
@@ -139,6 +139,18 @@ const list = async () => {
   await expireDueRequests();
   return AccessRequests.findAll({ order: [['createdAt', 'DESC']] });
 };
+
+export async function hasActiveGrant(requesterId: number, resource: string) {
+  const grant = await AccessRequests.findOne({
+    where: {
+      requesterId,
+      resource,
+      status: 'approved',
+      expiresAt: { [Op.gt]: new Date() },
+    },
+  });
+  return Boolean(grant);
+}
 
 const approve = (id: string, approver: { id: string; role: string }, token: string) =>
   decide(id, approver, token, 'approved');

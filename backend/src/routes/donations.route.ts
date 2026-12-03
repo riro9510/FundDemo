@@ -1,6 +1,6 @@
 import express from 'express';
 import donationsController from '../controllers/donations.controller.js';
-import { isAuthenticated } from '../middlewares/auth.middleware.js';
+import { isAuthenticated, requireRole } from '../middlewares/auth.middleware.js';
 import { errorHandler } from '../middlewares/error.middleware.js';
 import { validateDonation } from '../middlewares/donations.middleware.js';
 const router = express.Router();
@@ -141,7 +141,7 @@ router.get('/encode/', isAuthenticated(), donationsController.getAllEncode);
  * /donations/decode:
  *   get:
  *     summary: Get all decoded donations
- *     description: Returns all donation records in decoded format.
+ *     description: Returns decrypted donations. Requires an approved, unexpired access request for the `donations` resource.
  *     tags: [Donations]
  *     security:
  *       - bearerAuth: []
@@ -150,35 +150,17 @@ router.get('/encode/', isAuthenticated(), donationsController.getAllEncode);
  *         description: A list of decoded donations
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: No approved access request for this resource
  */
 router.get('/decode/', isAuthenticated(), donationsController.getAllDecode);
-
-/**
- * @swagger
- * /donations/order66:
- *   delete:
- *     summary: Delete ALL donations (use with caution!)
- *     description: 
- *       ⚠️ **Note:** Of course this would never go to production...  
- *       or maybe it would 🤔 (just kidding, but super useful for migrations).
- *     tags: [Donations]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: All donations deleted successfully
- *       401:
- *         description: Unauthorized
- */
-router.delete('/order66', isAuthenticated(), donationsController.deleteAll);
 
 /**
  * @swagger
  * /donations/{id}:
  *   delete:
  *     summary: Delete a donation by ID
- *     description: Deletes a specific donation record by its ID. 
- *                  (In most real cases, this would just set the record to inactive instead of a hard delete.)
+ *     description: Deletes a donation. Only a lead can call this route.
  *     tags: [Donations]
  *     security:
  *       - bearerAuth: []
@@ -194,10 +176,12 @@ router.delete('/order66', isAuthenticated(), donationsController.deleteAll);
  *         description: Donation successfully deleted
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: Insufficient role
  *       404:
  *         description: Donation not found
  */
-router.delete('/:id', isAuthenticated(), donationsController.deleteOne);
+router.delete('/:id', requireRole('lead'), donationsController.deleteOne);
 
 
 router.use(errorHandler);

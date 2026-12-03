@@ -39,7 +39,7 @@ const deleteOne = async (id: number) => {
     });
 
     if (deletedCount === 0) {
-      throw new Error(`Donation with id ${id} not found`);
+      return null;
     }
 
     console.log(`Donation with id ${id} deleted`);
@@ -50,24 +50,8 @@ const deleteOne = async (id: number) => {
   }
 };
 
-const deleteAll = async () => {
-  try {
-    const deletedCount = await Donations.destroy({
-      where: {},
-      truncate: true, // ⚠️ cuidado con esto, elimina *todo* de la tabla
-    });
-
-    console.log(`All donations deleted. Count: ${deletedCount}`);
-    return { success: true, message: `All donations deleted` };
-  } catch (error: any) {
-    console.error('Error deleting all donations:', error);
-    throw new Error('Failed to delete all donations: ' + error.toString());
-  }
-};
-
 export default {
   create,
   getAll,
   deleteOne,
-  deleteAll,
 };

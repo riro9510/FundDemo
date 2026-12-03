@@ -147,7 +147,7 @@ const start = async () => {
   await connectSequelize();
   await seedDonations();
   await seedUsers();
-  startExpireRequestsJob();
+  await startExpireRequestsJob();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Servidor HTTP/WebSocket escuchando en puerto ${PORT}`);
   });
