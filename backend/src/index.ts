@@ -2,6 +2,7 @@ import express from 'express';
 import 'dotenv/config';
 import { connectSequelize } from './db/sequelize.js';
 import { seedDonations } from './db/seed.js';
+import { seedUsers } from './db/seedUsers.js';
 import router from './routes/index.routes.js';
 import cors from 'cors';
 import { WebSocketServer } from 'ws';
@@ -144,6 +145,7 @@ wss.on('connection', (ws) => {
 const start = async () => {
   await connectSequelize();
   await seedDonations();
+  await seedUsers();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Servidor HTTP/WebSocket escuchando en puerto ${PORT}`);
   });
